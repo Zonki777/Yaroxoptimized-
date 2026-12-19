@@ -21,7 +21,7 @@ This document separates implemented code from planned work. Do not advertise a p
 ### Still required
 - Test glass panes, leaves, fences, fluids, partial blocks, moving entities, third-person camera, spectator camera, and resource packs.
 - Verify the cache invalidates correctly on dimension/world changes and rapid camera motion.
-- Add visible counters for tested, visible, and culled entities.
+- Basic distance-cull, occlusion-check, and occlusion-cull counters are now logged with performance diagnostics; a detailed tested/visible breakdown remains future work.
 - Consider a section-level visibility cache to avoid multiple ray checks per entity.
 
 ## Module B — Rendering efficiency
