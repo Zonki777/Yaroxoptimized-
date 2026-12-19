@@ -1,0 +1,19 @@
+# Example settings for config/yaroxoptimized.properties
+# The game creates this file automatically on first launch.
+enabled=true
+logPerformanceStats=true
+maxRenderDistance=6
+maxSimulationDistance=4
+maxEntityDistance=0.5
+# Extra client-side entity render cutoff in blocks (16-256).
+maxEntityRenderDistance=64
+# Experimental: ray-check entities behind opaque blocks. Off by default.
+enableEntityOcclusionCulling=false
+
+# Maximum uncached occlusion ray checks per game tick (0-512).
+# Lower values cap CPU work more aggressively; 0 disables ray checks.
+maxOcclusionChecksPerTick=32
+
+adaptiveRenderDistance=false
+minRenderDistance=4
+targetFps=45
