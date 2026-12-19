@@ -24,11 +24,11 @@ The 2.0 development branch currently targets:
 Default configuration:
 ```properties
 enabled=true
-maxRenderDistance=8
-maxSimulationDistance=5
-maxEntityDistance=0.75
+maxRenderDistance=6
+maxSimulationDistance=4
+maxEntityDistance=0.5
 logPerformanceStats=true
-maxEntityRenderDistance=96
+maxEntityRenderDistance=64
 enableEntityOcclusionCulling=false
 maxOcclusionChecksPerTick=32
 ```
@@ -58,3 +58,8 @@ Use Java 25 and Gradle 9.7.1:
 gradle build --no-daemon
 ```
 The mod JAR should be written to `build/libs/` after a successful build.
+
+
+### Low-memory default profile
+
+New installations default to render distance 6, simulation distance 4, entity distance scaling 0.5, and an additional 64-block entity render cap. These are conservative starting points for memory-limited devices, not a promise of a specific FPS. Players can raise the values if visibility or gameplay is more important than performance. Existing explicit config values are preserved.
