@@ -70,7 +70,7 @@ public final class Yaroxoptimized implements ClientModInitializer {
 
         occlusionCheckCount++;
         boolean occluded = EntityOcclusionCuller.isOccluded(entity, cameraX, cameraY, cameraZ,
-                entity.level().getGameTime());
+                entity.level().getGameTime(), config.maxOcclusionChecksPerTick);
         if (occluded) {
             occlusionCullCount++;
         }
@@ -173,10 +173,11 @@ public final class Yaroxoptimized implements ClientModInitializer {
         private final double maxEntityDistance;
         private final int maxEntityRenderDistance;
         private final boolean enableEntityOcclusionCulling;
+        private final int maxOcclusionChecksPerTick;
 
         private PerformanceConfig(boolean enabled, boolean logStats, int render,
                                   int simulation, double entity, int entityRenderDistance,
-                                  boolean enableEntityOcclusionCulling) {
+                                  boolean enableEntityOcclusionCulling, int maxOcclusionChecksPerTick) {
             this.enabled = enabled;
             this.logPerformanceStats = logStats;
             this.maxRenderDistance = clamp(render, 2, 32);
@@ -184,6 +185,7 @@ public final class Yaroxoptimized implements ClientModInitializer {
             this.maxEntityDistance = Math.max(0.25, Math.min(1.0, entity));
             this.maxEntityRenderDistance = clamp(entityRenderDistance, 16, 256);
             this.enableEntityOcclusionCulling = enableEntityOcclusionCulling;
+            this.maxOcclusionChecksPerTick = clamp(maxOcclusionChecksPerTick, 0, 512);
         }
 
         private static PerformanceConfig load(Path path) {
@@ -202,6 +204,7 @@ public final class Yaroxoptimized implements ClientModInitializer {
                 properties.setProperty("maxEntityDistance", "0.75");
                 properties.setProperty("maxEntityRenderDistance", "96");
                 properties.setProperty("enableEntityOcclusionCulling", "false");
+                properties.setProperty("maxOcclusionChecksPerTick", "32");
                 try {
                     Files.createDirectories(path.getParent());
                     try (Writer writer = Files.newBufferedWriter(path)) {
@@ -219,7 +222,8 @@ public final class Yaroxoptimized implements ClientModInitializer {
                     parseInt(properties, "maxSimulationDistance", 5),
                     parseDouble(properties, "maxEntityDistance", 0.75),
                     parseInt(properties, "maxEntityRenderDistance", 96),
-                    Boolean.parseBoolean(properties.getProperty("enableEntityOcclusionCulling", "false").trim())
+                    Boolean.parseBoolean(properties.getProperty("enableEntityOcclusionCulling", "false").trim()),
+                    parseInt(properties, "maxOcclusionChecksPerTick", 32)
             );
         }
 
