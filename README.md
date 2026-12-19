@@ -18,7 +18,7 @@ The 2.0 development branch currently targets:
 - Experimental optional entity occlusion checks using multiple sample rays; only entities whose sample points are all blocked by occluding blocks are hidden.
 - A bounded per-entity visibility cache to avoid repeating the ray checks every rendered frame.
 - Safe fallback: a miss, non-occluding block, or uncertain result keeps the entity visible.
-- Optional low-allocation client tick-time monitor (100-sample rolling window, reported every five seconds). It reports client tick duration, not rendered FPS.
+- Optional low-allocation client tick-time monitor (100-sample rolling window, reported every five seconds). It reports Minecraft's current FPS, frame time, and client tick duration; it does not itself increase performance.
 
 Default configuration:
 ```properties
@@ -39,7 +39,7 @@ Set `logPerformanceStats=true` to log average and maximum client tick duration. 
 
 ## Entity occlusion culling
 
-Set `enableEntityOcclusionCulling=true` to enable the experimental block ray checks. It is off by default until it has been tested in-game across different blocks and scenes. It checks multiple points on an entity's bounding box and only hides it if every tested point is blocked by a block state that can occlude. Glass and other non-occluding hits are treated as visible. The test begins only beyond 12 blocks and caches results per entity for the current game tick and quantized camera/entity positions.
+Set `enableEntityOcclusionCulling=true` to enable the experimental block ray checks. It is off by default until it has been tested in-game across different blocks and scenes. It checks multiple points on an entity's bounding box and only hides it if every tested point is blocked by a block state marked as solid-rendering. Glass and other non-occluding hits are treated as visible. The test begins only beyond 12 blocks and caches results per entity for the current game tick and quantized camera/entity positions.
 
 This is a conservative first implementation, not a GPU occlusion-query system. Some entities partially behind walls may still render, which is intentional to avoid incorrectly hiding visible entities. Ray checks also have CPU cost, so benchmark with the option off and on.
 
