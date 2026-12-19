@@ -108,9 +108,14 @@ public final class Yaroxoptimized implements ClientModInitializer {
             }
             double averageMs = total / (double) sampleCount / 1_000_000.0;
             double maxMs = max / 1_000_000.0;
-            LOGGER.info("Client tick monitor (last {} samples): average={} ms, max={} ms",
-                    sampleCount, String.format(java.util.Locale.ROOT, "%.2f", averageMs),
-                    String.format(java.util.Locale.ROOT, "%.2f", maxMs));
+            Minecraft client = Minecraft.getInstance();
+            double frameTimeMs = client.getFrameTimeNs() / 1_000_000.0;
+            LOGGER.info("Performance monitor: FPS={}, frame={} ms, client tick avg={} ms, max={} ms ({} samples)",
+                    client.getFps(),
+                    String.format(java.util.Locale.ROOT, "%.2f", frameTimeMs),
+                    String.format(java.util.Locale.ROOT, "%.2f", averageMs),
+                    String.format(java.util.Locale.ROOT, "%.2f", maxMs),
+                    sampleCount);
             lastReportNanos = now;
         }
     }
