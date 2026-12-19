@@ -5,3 +5,6 @@ logPerformanceStats=true
 maxRenderDistance=8
 maxSimulationDistance=5
 maxEntityDistance=0.75
+# Extra client-side entity render cutoff in blocks (16-256).
+# This is distance culling, not through-wall occlusion detection.
+maxEntityRenderDistance=96
