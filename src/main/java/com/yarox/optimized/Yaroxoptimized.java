@@ -34,6 +34,7 @@ public final class Yaroxoptimized implements ClientModInitializer {
     private static boolean profileApplied;
     private static int profileRenderDistanceCap = 6;
     private static long lastAdaptiveCheckNanos;
+    private static boolean adaptiveOptionsDirty;
     private static long distanceCullCount;
     private static long occlusionCheckCount;
     private static long occlusionCullCount;
@@ -83,6 +84,10 @@ public final class Yaroxoptimized implements ClientModInitializer {
         recordTickTime();
 
         if (client.level == null) {
+            if (adaptiveOptionsDirty) {
+                client.options.save();
+                adaptiveOptionsDirty = false;
+            }
             profileApplied = false;
             EntityOcclusionCuller.clear();
             return;
@@ -169,10 +174,11 @@ public final class Yaroxoptimized implements ClientModInitializer {
             desired = current + 1;
         }
 
-        desired = Math.max(config.minRenderDistance, Math.min(profileRenderDistanceCap, desired));
+        int effectiveMinimum = Math.min(config.minRenderDistance, profileRenderDistanceCap);
+        desired = Math.max(effectiveMinimum, Math.min(profileRenderDistanceCap, desired));
         if (desired != current) {
             client.options.renderDistance().set(desired);
-            client.options.save();
+            adaptiveOptionsDirty = true;
             LOGGER.info("Adaptive render distance: FPS={} target={} distance {}->{}",
                     fps, config.targetFps, current, desired);
         }
@@ -226,7 +232,8 @@ public final class Yaroxoptimized implements ClientModInitializer {
             this.logPerformanceStats = logStats;
             this.maxRenderDistance = clamp(render, 2, 32);
             this.maxSimulationDistance = clamp(simulation, 2, 32);
-            this.maxEntityDistance = Math.max(0.25, Math.min(1.0, entity));
+            this.maxEntityDistance = Double.isFinite(entity)
+                    ? Math.max(0.25, Math.min(1.0, entity)) : 0.5;
             this.maxEntityRenderDistance = clamp(entityRenderDistance, 16, 256);
             this.enableEntityOcclusionCulling = enableEntityOcclusionCulling;
             this.maxOcclusionChecksPerTick = clamp(maxOcclusionChecksPerTick, 0, 512);
