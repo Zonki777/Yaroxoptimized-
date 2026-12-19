@@ -15,7 +15,7 @@ import java.util.Map;
  * Conservative client-side entity occlusion test.
  *
  * The entity is considered hidden only when all sample rays hit blocks whose
- * states report that they can occlude. Any miss, transparent/non-occluding
+ * states report that they are solid-rendering. Any miss, transparent/non-occluding
  * hit, missing level, or exception falls back to rendering the entity.
  */
 public final class EntityOcclusionCuller {
