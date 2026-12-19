@@ -1,0 +1,6 @@
+# Example settings for config/yaroxoptimized.properties
+# The game creates this file automatically on first launch.
+enabled=true
+maxRenderDistance=8
+maxSimulationDistance=5
+maxEntityDistance=0.75
