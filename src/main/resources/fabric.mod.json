@@ -3,7 +3,7 @@
   "id": "yaroxoptimized",
   "version": "${version}",
   "name": "Yaroxoptimized",
-  "description": "Independent client-side optimization project; current development build provides configurable video-distance settings.",
+  "description": "Client-side optimization project with configurable video settings, entity-distance culling, and tick diagnostics.",
   "authors": [
     "Yarox"
   ],
@@ -14,6 +14,12 @@
       "com.yarox.optimized.Yaroxoptimized"
     ]
   },
+  "mixins": [
+    {
+      "config": "yaroxoptimized.client.mixins.json",
+      "environment": "client"
+    }
+  ],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "26.3",
