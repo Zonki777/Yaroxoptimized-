@@ -2,11 +2,11 @@
 # The game creates this file automatically on first launch.
 enabled=true
 logPerformanceStats=true
-maxRenderDistance=8
-maxSimulationDistance=5
-maxEntityDistance=0.75
+maxRenderDistance=6
+maxSimulationDistance=4
+maxEntityDistance=0.5
 # Extra client-side entity render cutoff in blocks (16-256).
-maxEntityRenderDistance=96
+maxEntityRenderDistance=64
 # Experimental: ray-check entities behind opaque blocks. Off by default.
 enableEntityOcclusionCulling=false
 
