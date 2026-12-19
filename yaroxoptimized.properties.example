@@ -13,3 +13,7 @@ enableEntityOcclusionCulling=false
 # Maximum uncached occlusion ray checks per game tick (0-512).
 # Lower values cap CPU work more aggressively; 0 disables ray checks.
 maxOcclusionChecksPerTick=32
+
+adaptiveRenderDistance=false
+minRenderDistance=4
+targetFps=45
