@@ -58,3 +58,8 @@ A single universal JAR across Fabric, Quilt, NeoForge, and many Minecraft versio
 ## Low-memory profile defaults
 
 Fresh configs now start at render distance 6, simulation distance 4, entity distance scaling 0.5, and max entity render distance 64. Existing user-specified properties remain unchanged. These reduce workload in some scenes but must be benchmarked on target hardware; they do not guarantee 200–550 FPS.
+
+
+## FPS-aware adaptive render distance
+
+An optional controller can lower render distance by one step when FPS remains below the configured target and restore it gradually when FPS has headroom. A two-second sampling interval and separate down/up thresholds provide hysteresis. It is disabled by default pending in-game device testing; it must never exceed the user's pre-profile render-distance cap.
