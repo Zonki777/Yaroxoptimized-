@@ -15,7 +15,9 @@ The 2.0 development branch currently targets:
 - A conservative client performance profile applied after entering a world.
 - Configurable maximum render distance, simulation distance, and entity distance scaling.
 - A renderer mixin that applies an optional maximum entity render distance before vanilla entity rendering.
-- Safe fallback values and bounds checking for malformed config values.
+- Experimental optional entity occlusion checks using multiple sample rays; only entities whose sample points are all blocked by occluding blocks are hidden.
+- A bounded per-entity visibility cache to avoid repeating the ray checks every rendered frame.
+- Safe fallback: a miss, non-occluding block, or uncertain result keeps the entity visible.
 - Optional low-allocation client tick-time monitor (100-sample rolling window, reported every five seconds). It reports client tick duration, not rendered FPS.
 
 Default configuration:
@@ -26,26 +28,20 @@ maxSimulationDistance=5
 maxEntityDistance=0.75
 logPerformanceStats=true
 maxEntityRenderDistance=96
+enableEntityOcclusionCulling=false
 ```
 
-Set `enabled=false` to disable the profile and extra entity-distance culling. The profile only lowers a setting when its current value is above the configured maximum.
+Set `enabled=false` to disable the profile and extra entity-distance/occlusion culling. The profile only lowers a setting when its current value is above the configured maximum.
 
-## Current performance diagnostics
+## Performance diagnostics
 
 Set `logPerformanceStats=true` to log average and maximum client tick duration. This helps identify CPU-side stalls; it is not an FPS counter and does not itself increase performance.
 
-## Entity culling limitation
+## Entity occlusion culling
 
-The current renderer mixin performs **distance culling only**. It does not trace blocks or detect whether an entity is hidden behind walls. The local player is exempt. This feature can reduce rendering work in crowded scenes, but it can also make distant entities disappear sooner. Set `maxEntityRenderDistance` between 16 and 256 blocks to adjust the cutoff.
+Set `enableEntityOcclusionCulling=true` to enable the experimental block ray checks. It is off by default until it has been tested in-game across different blocks and scenes. It checks multiple points on an entity's bounding box and only hides it if every tested point is blocked by a block state that can occlude. Glass and other non-occluding hits are treated as visible. The test begins only beyond 12 blocks and caches results per entity for the current game tick and quantized camera/entity positions.
 
-## Next optimization modules
-
-These remain development goals, not implemented features:
-1. **Occlusion culling:** conservative block-visibility checks with transparent-block and fluid handling.
-2. **Rendering efficiency:** profile CPU overhead, batching, and allocations using supported APIs.
-3. **Game-logic efficiency:** reduce repeated client-side work without changing gameplay results.
-4. **Memory efficiency:** measure and reduce avoidable allocations.
-5. **Compatibility:** test each Minecraft/Fabric version and optional rendering-mod combination separately.
+This is a conservative first implementation, not a GPU occlusion-query system. Some entities partially behind walls may still render, which is intentional to avoid incorrectly hiding visible entities. Ray checks also have CPU cost, so benchmark with the option off and on.
 
 ## Important limitations
 
