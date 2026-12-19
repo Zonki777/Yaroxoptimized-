@@ -46,8 +46,8 @@ public final class Yaroxoptimized implements ClientModInitializer {
     }
 
     /**
-     * Called by the renderer mixin. Only applies a configurable distance limit;
-     * it does not perform block-visibility/occlusion ray tracing.
+     * Called by the renderer mixin. Applies the configurable entity-distance
+     * limit and, when enabled, conservative block-visibility checks.
      */
     public static boolean shouldCullEntity(Entity entity, double cameraX, double cameraY, double cameraZ) {
         if (config == null || !config.enabled || config.maxEntityRenderDistance <= 0
