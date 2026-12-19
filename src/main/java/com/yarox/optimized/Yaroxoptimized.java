@@ -2,15 +2,13 @@ package com.yarox.optimized;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Yaroxoptimized's first practical client-side performance profile.
- *
- * It applies conservative vanilla settings once when a world is entered.
- * This reduces chunk rendering and client-side simulation workload.
+ * Applies a conservative client video profile when a world is entered.
+ * Lower render and simulation distances can reduce work on slower devices.
  */
 public final class Yaroxoptimized implements ClientModInitializer {
     public static final String MOD_ID = "yaroxoptimized";
@@ -20,37 +18,37 @@ public final class Yaroxoptimized implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ClientTickEvents.END_CLIENT_TICK.register(Yaroxoptimized::applyPerformanceProfile);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> applyPerformanceProfile(client));
         LOGGER.info("Yaroxoptimized loaded. Waiting for a world to apply the performance profile.");
     }
 
-    private static void applyPerformanceProfile(MinecraftClient client) {
-        if (client.world == null) {
+    private static void applyPerformanceProfile(Minecraft client) {
+        if (client.level == null) {
             profileApplied = false;
             return;
         }
 
-        if (profileApplied || client.options == null) {
+        if (profileApplied) {
             return;
         }
 
-        // Keep user settings if they are already more conservative.
-        int viewDistance = client.options.getViewDistance().getValue();
-        if (viewDistance > 8) {
-            client.options.getViewDistance().setValue(8);
+        int renderDistance = client.options.renderDistance().get();
+        if (renderDistance > 8) {
+            client.options.renderDistance().set(8);
         }
 
-        int simulationDistance = client.options.getSimulationDistance().getValue();
+        int simulationDistance = client.options.simulationDistance().get();
         if (simulationDistance > 5) {
-            client.options.getSimulationDistance().setValue(5);
+            client.options.simulationDistance().set(5);
         }
 
-        double entityDistance = client.options.getEntityDistanceScaling().getValue();
+        double entityDistance = client.options.entityDistanceScaling().get();
         if (entityDistance > 0.75) {
-            client.options.getEntityDistanceScaling().setValue(0.75);
+            client.options.entityDistanceScaling().set(0.75);
         }
 
+        client.options.save();
         profileApplied = true;
-        LOGGER.info("Yaroxoptimized performance profile applied: render distance <= 8, simulation distance <= 5, entity distance <= 75%.");
+        LOGGER.info("Yaroxoptimized performance profile applied.");
     }
 }
