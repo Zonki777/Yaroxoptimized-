@@ -9,3 +9,7 @@ maxEntityDistance=0.75
 maxEntityRenderDistance=96
 # Experimental: ray-check entities behind opaque blocks. Off by default.
 enableEntityOcclusionCulling=false
+
+# Maximum uncached occlusion ray checks per game tick (0-512).
+# Lower values cap CPU work more aggressively; 0 disables ray checks.
+maxOcclusionChecksPerTick=32
