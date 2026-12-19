@@ -4,22 +4,25 @@ This document separates implemented code from planned work. Do not advertise a p
 
 ## Baseline
 - Current source baseline: Fabric, Minecraft 26.3, Java 25.
-- Implemented: configurable render-distance, simulation-distance, and entity-distance caps; tick-time diagnostics; renderer hook for configurable entity-distance culling.
-- Build and in-game verification: not yet confirmed.
+- Implemented in source: configurable video-distance profile, client tick diagnostics, distance-based entity culling, experimental conservative multi-point block occlusion checks, bounded entity visibility cache.
+- Build verification: the previous milestone compiled; this new occlusion milestone still needs a fresh CI build and in-game testing.
 
 ## Module A — Entity culling
 
-### Implemented first step
-- A client renderer mixin rejects entities beyond a configurable distance.
-- The local player is exempt.
-- The feature is controlled by the main `enabled` switch and `maxEntityRenderDistance` setting.
+### Implemented first milestone
+- Client renderer mixin rejects entities beyond a configurable distance.
+- Local player is exempt.
+- Optional occlusion ray checks sample the entity bounding box at seven points.
+- Only hides an entity when all sample rays hit blocks whose states can occlude.
+- Any ray miss or non-occluding hit keeps the entity visible.
+- Ray checks start beyond 12 blocks and are cached per entity, game tick, and quantized camera/entity positions.
+- Occlusion is disabled by default until visual regression testing is complete.
 
-### Still required for true occlusion culling
-- Determine whether entities are blocked by opaque world geometry; distance culling alone is not occlusion culling.
-- Use a conservative visibility test; uncertain cases must render normally.
-- Handle transparent blocks, fluids, moving entities, camera changes, chunk changes, and world changes.
-- Add independent configuration and debug counters.
-- Test dense scenes, special render layers, and multiplayer situations.
+### Still required
+- Test glass panes, leaves, fences, fluids, partial blocks, moving entities, third-person camera, spectator camera, and resource packs.
+- Verify the cache invalidates correctly on dimension/world changes and rapid camera motion.
+- Add visible counters for tested, visible, and culled entities.
+- Consider a section-level visibility cache to avoid multiple ray checks per entity.
 
 ## Module B — Rendering efficiency
 - Profile first; optimize measured hot paths only.
