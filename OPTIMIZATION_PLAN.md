@@ -5,7 +5,7 @@ This document separates implemented code from planned work. Do not advertise a p
 ## Baseline
 - Current source baseline: Fabric, Minecraft 26.3, Java 25.
 - Implemented in source: configurable video-distance profile, client tick diagnostics, distance-based entity culling, experimental conservative multi-point block occlusion checks, bounded entity visibility cache.
-- Build verification: the previous milestone compiled; this new occlusion milestone still needs a fresh CI build and in-game testing.
+- Build verification: the occlusion and FPS-diagnostics source compiled successfully in GitHub Actions (commit `166b01e`). A later documentation-only commit also passed CI. In-game visual/performance testing remains outstanding.
 
 ## Module A — Entity culling
 
