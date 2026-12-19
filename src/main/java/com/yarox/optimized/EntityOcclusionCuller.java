@@ -27,6 +27,12 @@ public final class EntityOcclusionCuller {
     private EntityOcclusionCuller() {
     }
 
+    /** Clears world-specific visibility data on disconnect or world change. */
+    public static void clear() {
+        CACHE.clear();
+        cachedLevel = null;
+    }
+
     public static boolean isOccluded(Entity entity, double cameraX, double cameraY,
                                      double cameraZ, long gameTime) {
         Level level = entity.level();
@@ -52,7 +58,13 @@ public final class EntityOcclusionCuller {
             return cached.occluded;
         }
 
-        boolean occluded = testVisibility(entity, level, cameraX, cameraY, cameraZ);
+        final boolean occluded;
+        try {
+            occluded = testVisibility(entity, level, cameraX, cameraY, cameraZ);
+        } catch (RuntimeException exception) {
+            // A failed ray query must never make an entity disappear or crash rendering.
+            return false;
+        }
         if (cached == null) {
             cached = new CacheEntry();
             CACHE.put(id, cached);
