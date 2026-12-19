@@ -4,27 +4,30 @@ This document separates implemented code from planned work. Do not advertise a p
 
 ## Baseline
 - Current source baseline: Fabric, Minecraft 26.3, Java 25.
-- Current implementation: configurable render-distance, simulation-distance, and entity-distance caps.
+- Implemented: configurable render-distance, simulation-distance, and entity-distance caps; tick-time diagnostics; renderer hook for configurable entity-distance culling.
 - Build and in-game verification: not yet confirmed.
 
-## Module A — Entity visibility culling
-Goal: avoid submitting entities for rendering when they are definitely occluded from the camera.
+## Module A — Entity culling
 
-Requirements:
+### Implemented first step
+- A client renderer mixin rejects entities beyond a configurable distance.
+- The local player is exempt.
+- The feature is controlled by the main `enabled` switch and `maxEntityRenderDistance` setting.
+
+### Still required for true occlusion culling
+- Determine whether entities are blocked by opaque world geometry; distance culling alone is not occlusion culling.
 - Use a conservative visibility test; uncertain cases must render normally.
-- Respect entity render distance, camera/frustum checks, spectator/camera behavior, and special render layers.
-- Never use stale visibility results after camera movement, chunk changes, or world changes.
-- Provide an independent config toggle and debug counters.
-- Test dense scenes, transparent blocks, fluids, moving entities, particles, and multiplayer situations.
+- Handle transparent blocks, fluids, moving entities, camera changes, chunk changes, and world changes.
+- Add independent configuration and debug counters.
+- Test dense scenes, special render layers, and multiplayer situations.
 
 ## Module B — Rendering efficiency
-Goal: reduce CPU overhead and avoid unnecessary work without replacing Minecraft's renderer prematurely.
 - Profile first; optimize measured hot paths only.
 - Preserve compatibility with resource packs and other rendering mods where possible.
-- Keep optional integrations isolated.
+- Avoid replacing the renderer until there is a measured need and a complete compatibility plan.
 
 ## Module C — Client game-logic efficiency
-Goal: reduce avoidable client-side work while preserving vanilla gameplay behavior.
+- Reduce avoidable client-side work while preserving vanilla gameplay behavior.
 - Do not alter authoritative server simulation.
 - Benchmark before and after every patch.
 - Avoid changing tick timing or game rules as an FPS shortcut.
