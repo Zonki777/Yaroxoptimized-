@@ -32,6 +32,8 @@ public final class Yaroxoptimized implements ClientModInitializer {
     private static long lastReportNanos;
     private static PerformanceConfig config;
     private static boolean profileApplied;
+    private static int profileRenderDistanceCap = 6;
+    private static long lastAdaptiveCheckNanos;
     private static long distanceCullCount;
     private static long occlusionCheckCount;
     private static long occlusionCullCount;
@@ -90,6 +92,9 @@ public final class Yaroxoptimized implements ClientModInitializer {
             applyProfile(client);
             profileApplied = true;
         }
+        if (config.enabled && config.adaptiveRenderDistance) {
+            updateAdaptiveRenderDistance(client);
+        }
     }
 
     private static void recordTickTime() {
@@ -139,9 +144,44 @@ public final class Yaroxoptimized implements ClientModInitializer {
         }
     }
 
+    /**
+     * Optional FPS-aware render-distance controller. It only changes render
+     * distance within the user's original setting and configured bounds.
+     * Hysteresis prevents rapid oscillation when FPS sits near the target.
+     */
+    private static void updateAdaptiveRenderDistance(Minecraft client) {
+        long now = System.nanoTime();
+        if (now - lastAdaptiveCheckNanos < 2_000_000_000L) {
+            return;
+        }
+        lastAdaptiveCheckNanos = now;
+
+        int fps = client.getFps();
+        if (fps <= 0) {
+            return;
+        }
+
+        int current = client.options.renderDistance().get();
+        int desired = current;
+        if (fps < config.targetFps - 8 && current > config.minRenderDistance) {
+            desired = current - 1;
+        } else if (fps > config.targetFps + 12 && current < profileRenderDistanceCap) {
+            desired = current + 1;
+        }
+
+        desired = Math.max(config.minRenderDistance, Math.min(profileRenderDistanceCap, desired));
+        if (desired != current) {
+            client.options.renderDistance().set(desired);
+            client.options.save();
+            LOGGER.info("Adaptive render distance: FPS={} target={} distance {}->{}",
+                    fps, config.targetFps, current, desired);
+        }
+    }
+
     private static void applyProfile(Minecraft client) {
         int oldRenderDistance = client.options.renderDistance().get();
         int newRenderDistance = Math.min(oldRenderDistance, config.maxRenderDistance);
+        profileRenderDistanceCap = newRenderDistance;
         if (newRenderDistance != oldRenderDistance) {
             client.options.renderDistance().set(newRenderDistance);
         }
@@ -174,10 +214,14 @@ public final class Yaroxoptimized implements ClientModInitializer {
         private final int maxEntityRenderDistance;
         private final boolean enableEntityOcclusionCulling;
         private final int maxOcclusionChecksPerTick;
+        private final boolean adaptiveRenderDistance;
+        private final int minRenderDistance;
+        private final int targetFps;
 
         private PerformanceConfig(boolean enabled, boolean logStats, int render,
                                   int simulation, double entity, int entityRenderDistance,
-                                  boolean enableEntityOcclusionCulling, int maxOcclusionChecksPerTick) {
+                                  boolean enableEntityOcclusionCulling, int maxOcclusionChecksPerTick,
+                                  boolean adaptiveRenderDistance, int minRenderDistance, int targetFps) {
             this.enabled = enabled;
             this.logPerformanceStats = logStats;
             this.maxRenderDistance = clamp(render, 2, 32);
@@ -186,6 +230,9 @@ public final class Yaroxoptimized implements ClientModInitializer {
             this.maxEntityRenderDistance = clamp(entityRenderDistance, 16, 256);
             this.enableEntityOcclusionCulling = enableEntityOcclusionCulling;
             this.maxOcclusionChecksPerTick = clamp(maxOcclusionChecksPerTick, 0, 512);
+            this.adaptiveRenderDistance = adaptiveRenderDistance;
+            this.minRenderDistance = clamp(minRenderDistance, 2, 16);
+            this.targetFps = clamp(targetFps, 20, 240);
         }
 
         private static PerformanceConfig load(Path path) {
@@ -205,6 +252,9 @@ public final class Yaroxoptimized implements ClientModInitializer {
                 properties.setProperty("maxEntityRenderDistance", "64");
                 properties.setProperty("enableEntityOcclusionCulling", "false");
                 properties.setProperty("maxOcclusionChecksPerTick", "32");
+                properties.setProperty("adaptiveRenderDistance", "false");
+                properties.setProperty("minRenderDistance", "4");
+                properties.setProperty("targetFps", "45");
                 try {
                     Files.createDirectories(path.getParent());
                     try (Writer writer = Files.newBufferedWriter(path)) {
@@ -223,7 +273,10 @@ public final class Yaroxoptimized implements ClientModInitializer {
                     parseDouble(properties, "maxEntityDistance", 0.5),
                     parseInt(properties, "maxEntityRenderDistance", 64),
                     Boolean.parseBoolean(properties.getProperty("enableEntityOcclusionCulling", "false").trim()),
-                    parseInt(properties, "maxOcclusionChecksPerTick", 32)
+                    parseInt(properties, "maxOcclusionChecksPerTick", 32),
+                    Boolean.parseBoolean(properties.getProperty("adaptiveRenderDistance", "false").trim()),
+                    parseInt(properties, "minRenderDistance", 4),
+                    parseInt(properties, "targetFps", 45)
             );
         }
 
