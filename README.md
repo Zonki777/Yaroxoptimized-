@@ -10,12 +10,12 @@ The 2.0 development branch currently targets:
 - Fabric API 0.166.2+26.3
 - Java 25
 
-### Implemented now
+### Implemented in source
 - Editable `config/yaroxoptimized.properties` configuration.
 - A conservative client performance profile applied after entering a world.
 - Configurable maximum render distance, simulation distance, and entity distance scaling.
+- A renderer mixin that applies an optional maximum entity render distance before vanilla entity rendering.
 - Safe fallback values and bounds checking for malformed config values.
-- Logging of the profile values applied.
 - Optional low-allocation client tick-time monitor (100-sample rolling window, reported every five seconds). It reports client tick duration, not rendered FPS.
 
 Default configuration:
@@ -25,37 +25,38 @@ maxRenderDistance=8
 maxSimulationDistance=5
 maxEntityDistance=0.75
 logPerformanceStats=true
+maxEntityRenderDistance=96
 ```
 
-Set `enabled=false` to disable automatic profile changes. The profile only lowers a setting when its current value is above the configured maximum.
+Set `enabled=false` to disable the profile and extra entity-distance culling. The profile only lowers a setting when its current value is above the configured maximum.
 
 ## Current performance diagnostics
 
-Set `logPerformanceStats=true` in `config/yaroxoptimized.properties` to log average and maximum client tick duration. This helps identify CPU-side stalls; it is not an FPS counter and does not itself increase performance.
+Set `logPerformanceStats=true` to log average and maximum client tick duration. This helps identify CPU-side stalls; it is not an FPS counter and does not itself increase performance.
 
-## Planned optimization modules
+## Entity culling limitation
 
-These are development goals, not features in the current JAR:
-1. **Visibility / entity culling:** skip rendering eligible entities that are proven hidden from the camera, with conservative fallbacks to avoid incorrectly hiding visible entities.
-2. **Rendering efficiency:** investigate batching, allocation reduction, and render-path improvements using supported Minecraft/Fabric APIs.
-3. **Game-logic efficiency:** profile expensive client-side work and reduce avoidable allocations or repeated calculations without changing gameplay results.
-4. **Memory efficiency:** reduce avoidable temporary allocations and measure memory pressure.
-5. **Compatibility and configuration:** keep risky optimizations individually switchable and test each supported game/loader version separately.
+The current renderer mixin performs **distance culling only**. It does not trace blocks or detect whether an entity is hidden behind walls. The local player is exempt. This feature can reduce rendering work in crowded scenes, but it can also make distant entities disappear sooner. Set `maxEntityRenderDistance` between 16 and 256 blocks to adjust the cutoff.
+
+## Next optimization modules
+
+These remain development goals, not implemented features:
+1. **Occlusion culling:** conservative block-visibility checks with transparent-block and fluid handling.
+2. **Rendering efficiency:** profile CPU overhead, batching, and allocations using supported APIs.
+3. **Game-logic efficiency:** reduce repeated client-side work without changing gameplay results.
+4. **Memory efficiency:** measure and reduce avoidable allocations.
+5. **Compatibility:** test each Minecraft/Fabric version and optional rendering-mod combination separately.
 
 ## Important limitations
 
-This milestone is a settings-based optimization helper, not a replacement renderer or a complete FPS optimization engine. It does not currently contain Sodium-style renderer replacement, Lithium-style game-logic patches, or Entity Culling-style occlusion checks. It does not promise a particular FPS. Actual performance depends on hardware, drivers, resolution, world, other mods, and thermal limits.
+This milestone is not a replacement renderer and does not contain Sodium-style renderer replacement or Lithium-style game-logic patches. It does not promise a particular FPS. Actual performance depends on hardware, drivers, resolution, world, other mods, and thermal limits.
 
 Only combinations listed in a tested release should be considered supported. Fabric 26.3 is the current development baseline. Quilt, NeoForge, and other Minecraft versions require separate compatibility work and testing.
 
 ## Build
 
-Use Java 25 and the repository's Gradle wrapper, then run:
+Use Java 25 and Gradle 9.7.1:
 ```sh
-./gradlew build
+gradle build --no-daemon
 ```
-On Windows:
-```bat
-gradlew.bat build
-```
-The mod JAR is written to `build/libs/`.
+The mod JAR should be written to `build/libs/` after a successful build.
