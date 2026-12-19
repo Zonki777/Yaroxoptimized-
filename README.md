@@ -16,6 +16,7 @@ The 2.0 development branch currently targets:
 - Configurable maximum render distance, simulation distance, and entity distance scaling.
 - Safe fallback values and bounds checking for malformed config values.
 - Logging of the profile values applied.
+- Optional low-allocation client tick-time monitor (100-sample rolling window, reported every five seconds). It reports client tick duration, not rendered FPS.
 
 Default configuration:
 ```properties
@@ -23,9 +24,14 @@ enabled=true
 maxRenderDistance=8
 maxSimulationDistance=5
 maxEntityDistance=0.75
+logPerformanceStats=true
 ```
 
 Set `enabled=false` to disable automatic profile changes. The profile only lowers a setting when its current value is above the configured maximum.
+
+## Current performance diagnostics
+
+Set `logPerformanceStats=true` in `config/yaroxoptimized.properties` to log average and maximum client tick duration. This helps identify CPU-side stalls; it is not an FPS counter and does not itself increase performance.
 
 ## Planned optimization modules
 
