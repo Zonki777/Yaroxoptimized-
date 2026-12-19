@@ -3,9 +3,8 @@ name: Build Yaroxoptimized
 on:
   workflow_dispatch:
   push:
-    branches: [ "main" ]
+    branches: ["**"]
   pull_request:
-    branches: [ "main" ]
 
 permissions:
   contents: read
@@ -20,15 +19,17 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: "25"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.7.1'
+          gradle-version: "9.7.1"
       - name: Build mod
-        run: gradle build
-      - name: Upload JAR
+        run: gradle build --no-daemon
+      - name: Upload JAR and sources
         uses: actions/upload-artifact@v4
         with:
-          name: Yaroxoptimized-1.0.0
-          path: build/libs/*.jar
+          name: Yaroxoptimized-2.0.0-dev
+          path: |
+            build/libs/*.jar
+            !build/libs/*-dev-shadow.jar
