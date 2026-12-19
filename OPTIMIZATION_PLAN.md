@@ -53,3 +53,8 @@ A feature is not complete until:
 
 ## Compatibility policy
 A single universal JAR across Fabric, Quilt, NeoForge, and many Minecraft versions is not assumed. Each loader/version combination needs its own build and test matrix.
+
+
+## Low-memory profile defaults
+
+Fresh configs now start at render distance 6, simulation distance 4, entity distance scaling 0.5, and max entity render distance 64. Existing user-specified properties remain unchanged. These reduce workload in some scenes but must be benchmarked on target hardware; they do not guarantee 200–550 FPS.
