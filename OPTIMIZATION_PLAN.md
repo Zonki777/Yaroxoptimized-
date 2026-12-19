@@ -16,6 +16,7 @@ This document separates implemented code from planned work. Do not advertise a p
 - Only hides an entity when all sample rays hit blocks whose states can occlude.
 - Any ray miss or non-occluding hit keeps the entity visible.
 - Ray checks start beyond 12 blocks and are cached per entity, game tick, and quantized camera/entity positions.
+- A configurable per-game-tick ray-check budget (default 32, range 0-512) bounds worst-case CPU work; entities beyond the budget remain visible.
 - Occlusion is disabled by default until visual regression testing is complete.
 
 ### Still required
