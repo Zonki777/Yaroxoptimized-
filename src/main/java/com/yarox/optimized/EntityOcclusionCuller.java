@@ -23,6 +23,8 @@ public final class EntityOcclusionCuller {
     private static final int MAX_CACHE_ENTRIES = 4096;
     private static final Map<Integer, CacheEntry> CACHE = new HashMap<>();
     private static Level cachedLevel;
+    private static long budgetGameTime = Long.MIN_VALUE;
+    private static int checksThisTick;
 
     private EntityOcclusionCuller() {
     }
@@ -31,10 +33,12 @@ public final class EntityOcclusionCuller {
     public static void clear() {
         CACHE.clear();
         cachedLevel = null;
+        budgetGameTime = Long.MIN_VALUE;
+        checksThisTick = 0;
     }
 
     public static boolean isOccluded(Entity entity, double cameraX, double cameraY,
-                                     double cameraZ, long gameTime) {
+                                     double cameraZ, long gameTime, int maxChecksPerTick) {
         Level level = entity.level();
         if (level == null || entity.isRemoved()) {
             return false;
@@ -57,6 +61,17 @@ public final class EntityOcclusionCuller {
         if (cached != null && cached.matches(entity, cameraX, cameraY, cameraZ, gameTime)) {
             return cached.occluded;
         }
+
+        // Bound CPU ray-casting work per game tick. When the budget is exhausted,
+        // keep uncached entities visible rather than risking a frame-time spike.
+        if (budgetGameTime != gameTime) {
+            budgetGameTime = gameTime;
+            checksThisTick = 0;
+        }
+        if (maxChecksPerTick <= 0 || checksThisTick >= maxChecksPerTick) {
+            return false;
+        }
+        checksThisTick++;
 
         final boolean occluded;
         try {
