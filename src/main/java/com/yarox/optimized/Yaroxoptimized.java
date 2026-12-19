@@ -199,10 +199,10 @@ public final class Yaroxoptimized implements ClientModInitializer {
             } else {
                 properties.setProperty("enabled", "true");
                 properties.setProperty("logPerformanceStats", "true");
-                properties.setProperty("maxRenderDistance", "8");
-                properties.setProperty("maxSimulationDistance", "5");
-                properties.setProperty("maxEntityDistance", "0.75");
-                properties.setProperty("maxEntityRenderDistance", "96");
+                properties.setProperty("maxRenderDistance", "6");
+                properties.setProperty("maxSimulationDistance", "4");
+                properties.setProperty("maxEntityDistance", "0.5");
+                properties.setProperty("maxEntityRenderDistance", "64");
                 properties.setProperty("enableEntityOcclusionCulling", "false");
                 properties.setProperty("maxOcclusionChecksPerTick", "32");
                 try {
@@ -218,10 +218,10 @@ public final class Yaroxoptimized implements ClientModInitializer {
             return new PerformanceConfig(
                     Boolean.parseBoolean(properties.getProperty("enabled", "true").trim()),
                     Boolean.parseBoolean(properties.getProperty("logPerformanceStats", "true").trim()),
-                    parseInt(properties, "maxRenderDistance", 8),
-                    parseInt(properties, "maxSimulationDistance", 5),
-                    parseDouble(properties, "maxEntityDistance", 0.75),
-                    parseInt(properties, "maxEntityRenderDistance", 96),
+                    parseInt(properties, "maxRenderDistance", 6),
+                    parseInt(properties, "maxSimulationDistance", 4),
+                    parseDouble(properties, "maxEntityDistance", 0.5),
+                    parseInt(properties, "maxEntityRenderDistance", 64),
                     Boolean.parseBoolean(properties.getProperty("enableEntityOcclusionCulling", "false").trim()),
                     parseInt(properties, "maxOcclusionChecksPerTick", 32)
             );
