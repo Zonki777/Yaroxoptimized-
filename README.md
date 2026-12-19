@@ -18,7 +18,8 @@ The 2.0 development branch currently targets:
 - Experimental optional entity occlusion checks using multiple sample rays; only entities whose sample points are all blocked by occluding blocks are hidden.
 - A bounded per-entity visibility cache to avoid repeating the ray checks every rendered frame.
 - Safe fallback: a miss, non-occluding block, or uncertain result keeps the entity visible.
-- Optional low-allocation client tick-time monitor (100-sample rolling window, reported every five seconds). It reports Minecraft's current FPS, frame time, and client tick duration; it does not itself increase performance.
+- Optional low-allocation client tick-time monitor (100-sample rolling window, reported every five seconds), including current FPS, frame time, and entity-culling counters.
+- World-specific visibility cache is cleared on disconnect; failed ray queries safely fall back to rendering.
 
 Default configuration:
 ```properties
@@ -35,7 +36,7 @@ Set `enabled=false` to disable the profile and extra entity-distance/occlusion c
 
 ## Performance diagnostics
 
-Set `logPerformanceStats=true` to log average and maximum client tick duration. This helps identify CPU-side stalls; it is not an FPS counter and does not itself increase performance.
+Set `logPerformanceStats=true` to log current FPS, frame time, average/maximum client tick duration, and culling counters every five seconds. These are diagnostics, not a performance boost by themselves.
 
 ## Entity occlusion culling
 
