@@ -167,15 +167,8 @@ public final class Yaroxoptimized implements ClientModInitializer {
         }
 
         int current = client.options.renderDistance().get();
-        int desired = current;
-        if (fps < config.targetFps - 8 && current > config.minRenderDistance) {
-            desired = current - 1;
-        } else if (fps > config.targetFps + 12 && current < profileRenderDistanceCap) {
-            desired = current + 1;
-        }
-
-        int effectiveMinimum = Math.min(config.minRenderDistance, profileRenderDistanceCap);
-        desired = Math.max(effectiveMinimum, Math.min(profileRenderDistanceCap, desired));
+        int desired = AdaptiveRenderDistanceController.nextDistance(
+                current, fps, config.targetFps, config.minRenderDistance, profileRenderDistanceCap);
         if (desired != current) {
             client.options.renderDistance().set(desired);
             adaptiveOptionsDirty = true;
