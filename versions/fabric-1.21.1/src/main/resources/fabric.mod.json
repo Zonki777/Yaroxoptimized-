@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "yaroxoptimized",
+  "version": "${version}",
+  "name": "Yaroxoptimized",
+  "description": "Yaroxoptimized client performance profile for Minecraft 1.21.1.",
+  "authors": ["Yarox"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["com.yarox.optimized.legacy.YaroxoptimizedLegacy"] },
+  "depends": {
+    "fabricloader": ">=0.16.9",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
