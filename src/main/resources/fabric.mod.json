@@ -3,12 +3,16 @@
   "id": "yaroxoptimized",
   "version": "${version}",
   "name": "Yaroxoptimized",
-  "description": "A client-side optimization project. Initial release provides a lightweight mod foundation and startup diagnostics.",
-  "authors": ["Yarox"],
+  "description": "Independent client-side optimization project; current development build provides configurable video-distance settings.",
+  "authors": [
+    "Yarox"
+  ],
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "client": ["com.yarox.optimized.Yaroxoptimized"]
+    "client": [
+      "com.yarox.optimized.Yaroxoptimized"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.20.1",
