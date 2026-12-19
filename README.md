@@ -30,6 +30,7 @@ maxEntityDistance=0.75
 logPerformanceStats=true
 maxEntityRenderDistance=96
 enableEntityOcclusionCulling=false
+maxOcclusionChecksPerTick=32
 ```
 
 Set `enabled=false` to disable the profile and extra entity-distance/occlusion culling. The profile only lowers a setting when its current value is above the configured maximum.
@@ -42,7 +43,7 @@ Set `logPerformanceStats=true` to log current FPS, frame time, average/maximum c
 
 Set `enableEntityOcclusionCulling=true` to enable the experimental block ray checks. It is off by default until it has been tested in-game across different blocks and scenes. It checks multiple points on an entity's bounding box and only hides it if every tested point is blocked by a block state marked as solid-rendering. Glass and other non-occluding hits are treated as visible. The test begins only beyond 12 blocks and caches results per entity for the current game tick and quantized camera/entity positions.
 
-This is a conservative first implementation, not a GPU occlusion-query system. Some entities partially behind walls may still render, which is intentional to avoid incorrectly hiding visible entities. Ray checks also have CPU cost, so benchmark with the option off and on.
+This is a conservative first implementation, not a GPU occlusion-query system. Some entities partially behind walls may still render, which is intentional to avoid incorrectly hiding visible entities. Ray checks also have CPU cost, so benchmark with the option off and on. `maxOcclusionChecksPerTick` (0-512, default 32) caps uncached ray-check work each game tick; when the budget is exhausted, untested entities remain visible to avoid a sudden CPU spike.
 
 ## Important limitations
 
