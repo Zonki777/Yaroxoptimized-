@@ -4,6 +4,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,8 +16,8 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * Conservative client settings profile plus a low-overhead tick-time monitor.
- * This does not replace Minecraft's renderer or game simulation.
+ * Conservative client settings profile, optional entity-distance culling,
+ * and a low-overhead client tick-time monitor.
  */
 public final class Yaroxoptimized implements ClientModInitializer {
     public static final String MOD_ID = "yaroxoptimized";
@@ -24,7 +25,6 @@ public final class Yaroxoptimized implements ClientModInitializer {
     private static final Path CONFIG_PATH =
             FabricLoader.getInstance().getConfigDir().resolve("yaroxoptimized.properties");
 
-    // Fixed-size storage avoids allocating an object on every client tick.
     private static final long[] TICK_SAMPLES = new long[100];
     private static int sampleIndex;
     private static int sampleCount;
@@ -40,6 +40,23 @@ public final class Yaroxoptimized implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(Yaroxoptimized::onClientTick);
         LOGGER.info("Yaroxoptimized 2.0 initialized. Profile enabled: {}", config.enabled);
         LOGGER.info("Configuration: {}", CONFIG_PATH);
+    }
+
+    /**
+     * Called by the renderer mixin. Only applies a configurable distance limit;
+     * it does not perform block-visibility/occlusion ray tracing.
+     */
+    public static boolean shouldCullEntity(Entity entity, double cameraX, double cameraY, double cameraZ) {
+        if (config == null || !config.enabled || config.maxEntityRenderDistance <= 0
+                || entity == null || entity == Minecraft.getInstance().player) {
+            return false;
+        }
+
+        double dx = entity.getX() - cameraX;
+        double dy = entity.getY() - cameraY;
+        double dz = entity.getZ() - cameraZ;
+        double maxDistance = config.maxEntityRenderDistance;
+        return dx * dx + dy * dy + dz * dz > maxDistance * maxDistance;
     }
 
     private static void onClientTick(Minecraft client) {
@@ -124,14 +141,16 @@ public final class Yaroxoptimized implements ClientModInitializer {
         private final int maxRenderDistance;
         private final int maxSimulationDistance;
         private final double maxEntityDistance;
+        private final int maxEntityRenderDistance;
 
         private PerformanceConfig(boolean enabled, boolean logStats, int render,
-                                  int simulation, double entity) {
+                                  int simulation, double entity, int entityRenderDistance) {
             this.enabled = enabled;
             this.logPerformanceStats = logStats;
             this.maxRenderDistance = clamp(render, 2, 32);
             this.maxSimulationDistance = clamp(simulation, 2, 32);
             this.maxEntityDistance = Math.max(0.25, Math.min(1.0, entity));
+            this.maxEntityRenderDistance = clamp(entityRenderDistance, 16, 256);
         }
 
         private static PerformanceConfig load(Path path) {
@@ -148,6 +167,7 @@ public final class Yaroxoptimized implements ClientModInitializer {
                 properties.setProperty("maxRenderDistance", "8");
                 properties.setProperty("maxSimulationDistance", "5");
                 properties.setProperty("maxEntityDistance", "0.75");
+                properties.setProperty("maxEntityRenderDistance", "96");
                 try {
                     Files.createDirectories(path.getParent());
                     try (Writer writer = Files.newBufferedWriter(path)) {
@@ -163,7 +183,8 @@ public final class Yaroxoptimized implements ClientModInitializer {
                     Boolean.parseBoolean(properties.getProperty("logPerformanceStats", "true").trim()),
                     parseInt(properties, "maxRenderDistance", 8),
                     parseInt(properties, "maxSimulationDistance", 5),
-                    parseDouble(properties, "maxEntityDistance", 0.75)
+                    parseDouble(properties, "maxEntityDistance", 0.75),
+                    parseInt(properties, "maxEntityRenderDistance", 96)
             );
         }
 
