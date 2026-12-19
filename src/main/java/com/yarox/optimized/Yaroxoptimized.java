@@ -15,41 +15,81 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * Applies an editable, conservative client video profile.
- *
- * This first 2.0 milestone reduces selected client-side view workloads.
- * It does not change rendering algorithms or guarantee a particular FPS.
+ * Conservative client settings profile plus a low-overhead tick-time monitor.
+ * This does not replace Minecraft's renderer or game simulation.
  */
 public final class Yaroxoptimized implements ClientModInitializer {
     public static final String MOD_ID = "yaroxoptimized";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
-
     private static final Path CONFIG_PATH =
             FabricLoader.getInstance().getConfigDir().resolve("yaroxoptimized.properties");
 
+    // Fixed-size storage avoids allocating an object on every client tick.
+    private static final long[] TICK_SAMPLES = new long[100];
+    private static int sampleIndex;
+    private static int sampleCount;
+    private static long tickStartNanos;
+    private static long lastReportNanos;
     private static PerformanceConfig config;
     private static boolean profileApplied;
 
     @Override
     public void onInitializeClient() {
         config = PerformanceConfig.load(CONFIG_PATH);
+        ClientTickEvents.START_CLIENT_TICK.register(client -> tickStartNanos = System.nanoTime());
         ClientTickEvents.END_CLIENT_TICK.register(Yaroxoptimized::onClientTick);
         LOGGER.info("Yaroxoptimized 2.0 initialized. Profile enabled: {}", config.enabled);
         LOGGER.info("Configuration: {}", CONFIG_PATH);
     }
 
     private static void onClientTick(Minecraft client) {
+        recordTickTime();
+
         if (client.level == null) {
             profileApplied = false;
             return;
         }
 
-        if (profileApplied || !config.enabled) {
+        if (!profileApplied && config.enabled) {
+            applyProfile(client);
+            profileApplied = true;
+        }
+    }
+
+    private static void recordTickTime() {
+        if (!config.logPerformanceStats || tickStartNanos == 0L) {
             return;
         }
 
-        applyProfile(client);
-        profileApplied = true;
+        long elapsed = System.nanoTime() - tickStartNanos;
+        if (elapsed <= 0L) {
+            return;
+        }
+
+        TICK_SAMPLES[sampleIndex] = elapsed;
+        sampleIndex = (sampleIndex + 1) % TICK_SAMPLES.length;
+        if (sampleCount < TICK_SAMPLES.length) {
+            sampleCount++;
+        }
+
+        long now = System.nanoTime();
+        if (lastReportNanos == 0L) {
+            lastReportNanos = now;
+        } else if (now - lastReportNanos >= 5_000_000_000L && sampleCount > 0) {
+            long total = 0L;
+            long max = 0L;
+            for (int i = 0; i < sampleCount; i++) {
+                long value = TICK_SAMPLES[i];
+                total += value;
+                max = Math.max(max, value);
+            }
+            double averageMs = total / (double) sampleCount / 1_000_000.0;
+            double maxMs = max / 1_000_000.0;
+            LOGGER.info("Client tick monitor (last {} samples): average={} ms, max={} ms",
+                    sampleCount, String.format(java.util.Locale.ROOT, "%.2f", averageMs),
+                    String.format(java.util.Locale.ROOT, "%.2f", maxMs));
+            lastReportNanos = now;
+        }
     }
 
     private static void applyProfile(Minecraft client) {
@@ -72,22 +112,23 @@ public final class Yaroxoptimized implements ClientModInitializer {
         }
 
         client.options.save();
-        LOGGER.info(
-                "Applied performance profile: render={} (was {}), simulation={} (was {}), entity distance={} (was {}).",
-                newRenderDistance, oldRenderDistance,
-                newSimulationDistance, oldSimulationDistance,
-                newEntityDistance, oldEntityDistance
-        );
+        LOGGER.info("Applied profile: render {}->{}, simulation {}->{}, entity distance {}->{}",
+                oldRenderDistance, newRenderDistance,
+                oldSimulationDistance, newSimulationDistance,
+                oldEntityDistance, newEntityDistance);
     }
 
     private static final class PerformanceConfig {
         private final boolean enabled;
+        private final boolean logPerformanceStats;
         private final int maxRenderDistance;
         private final int maxSimulationDistance;
         private final double maxEntityDistance;
 
-        private PerformanceConfig(boolean enabled, int render, int simulation, double entity) {
+        private PerformanceConfig(boolean enabled, boolean logStats, int render,
+                                  int simulation, double entity) {
             this.enabled = enabled;
+            this.logPerformanceStats = logStats;
             this.maxRenderDistance = clamp(render, 2, 32);
             this.maxSimulationDistance = clamp(simulation, 2, 32);
             this.maxEntityDistance = Math.max(0.25, Math.min(1.0, entity));
@@ -102,14 +143,15 @@ public final class Yaroxoptimized implements ClientModInitializer {
                     LOGGER.warn("Could not read config; using safe defaults.", exception);
                 }
             } else {
+                properties.setProperty("enabled", "true");
+                properties.setProperty("logPerformanceStats", "true");
+                properties.setProperty("maxRenderDistance", "8");
+                properties.setProperty("maxSimulationDistance", "5");
+                properties.setProperty("maxEntityDistance", "0.75");
                 try {
                     Files.createDirectories(path.getParent());
-                    properties.setProperty("enabled", "true");
-                    properties.setProperty("maxRenderDistance", "8");
-                    properties.setProperty("maxSimulationDistance", "5");
-                    properties.setProperty("maxEntityDistance", "0.75");
                     try (Writer writer = Files.newBufferedWriter(path)) {
-                        properties.store(writer, "Yaroxoptimized 2.0 client performance profile");
+                        properties.store(writer, "Yaroxoptimized 2.0 client settings");
                     }
                 } catch (IOException exception) {
                     LOGGER.warn("Could not create config file; using safe defaults.", exception);
@@ -117,7 +159,8 @@ public final class Yaroxoptimized implements ClientModInitializer {
             }
 
             return new PerformanceConfig(
-                    Boolean.parseBoolean(properties.getProperty("enabled", "true")),
+                    Boolean.parseBoolean(properties.getProperty("enabled", "true").trim()),
+                    Boolean.parseBoolean(properties.getProperty("logPerformanceStats", "true").trim()),
                     parseInt(properties, "maxRenderDistance", 8),
                     parseInt(properties, "maxSimulationDistance", 5),
                     parseDouble(properties, "maxEntityDistance", 0.75)
