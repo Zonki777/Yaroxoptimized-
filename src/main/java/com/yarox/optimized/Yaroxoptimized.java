@@ -32,6 +32,9 @@ public final class Yaroxoptimized implements ClientModInitializer {
     private static long lastReportNanos;
     private static PerformanceConfig config;
     private static boolean profileApplied;
+    private static long distanceCullCount;
+    private static long occlusionCheckCount;
+    private static long occlusionCullCount;
 
     @Override
     public void onInitializeClient() {
@@ -57,12 +60,21 @@ public final class Yaroxoptimized implements ClientModInitializer {
         double dz = entity.getZ() - cameraZ;
         double maxDistance = config.maxEntityRenderDistance;
         if (dx * dx + dy * dy + dz * dz > maxDistance * maxDistance) {
+            distanceCullCount++;
             return true;
         }
 
-        return config.enableEntityOcclusionCulling
-                && EntityOcclusionCuller.isOccluded(entity, cameraX, cameraY, cameraZ,
+        if (!config.enableEntityOcclusionCulling) {
+            return false;
+        }
+
+        occlusionCheckCount++;
+        boolean occluded = EntityOcclusionCuller.isOccluded(entity, cameraX, cameraY, cameraZ,
                 entity.level().getGameTime());
+        if (occluded) {
+            occlusionCullCount++;
+        }
+        return occluded;
     }
 
     private static void onClientTick(Minecraft client) {
@@ -70,6 +82,7 @@ public final class Yaroxoptimized implements ClientModInitializer {
 
         if (client.level == null) {
             profileApplied = false;
+            EntityOcclusionCuller.clear();
             return;
         }
 
@@ -110,12 +123,18 @@ public final class Yaroxoptimized implements ClientModInitializer {
             double maxMs = max / 1_000_000.0;
             Minecraft client = Minecraft.getInstance();
             double frameTimeMs = client.getFrameTimeNs() / 1_000_000.0;
-            LOGGER.info("Performance monitor: FPS={}, frame={} ms, client tick avg={} ms, max={} ms ({} samples)",
+            LOGGER.info("Performance monitor: FPS={}, frame={} ms, client tick avg={} ms, max={} ms ({} samples); culled distance={}, occlusion checks={}, occlusion culled={}",
                     client.getFps(),
                     String.format(java.util.Locale.ROOT, "%.2f", frameTimeMs),
                     String.format(java.util.Locale.ROOT, "%.2f", averageMs),
                     String.format(java.util.Locale.ROOT, "%.2f", maxMs),
-                    sampleCount);
+                    sampleCount,
+                    distanceCullCount,
+                    occlusionCheckCount,
+                    occlusionCullCount);
+            distanceCullCount = 0L;
+            occlusionCheckCount = 0L;
+            occlusionCullCount = 0L;
             lastReportNanos = now;
         }
     }
