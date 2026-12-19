@@ -112,7 +112,7 @@ public final class EntityOcclusionCuller {
 
         // Glass, leaves and other non-occluding collision shapes must not hide
         // an entity. Treat such hits as visible (safe false negative).
-        return level.getBlockState(hit.getBlockPos()).canOcclude();
+        return level.getBlockState(hit.getBlockPos()).isSolidRender();
     }
 
     private static int quantize(double value) {
