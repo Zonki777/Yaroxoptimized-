@@ -63,3 +63,8 @@ The mod JAR should be written to `build/libs/` after a successful build.
 ### Low-memory default profile
 
 New installations default to render distance 6, simulation distance 4, entity distance scaling 0.5, and an additional 64-block entity render cap. These are conservative starting points for memory-limited devices, not a promise of a specific FPS. Players can raise the values if visibility or gameplay is more important than performance. Existing explicit config values are preserved.
+
+
+### Optional adaptive render distance
+
+Set `adaptiveRenderDistance=true` in `config/yaroxoptimized.properties` to let the client adjust render distance gradually. It checks FPS every two seconds, lowers distance when FPS is more than 8 below `targetFps`, and raises it when FPS is more than 12 above the target. It never exceeds the render-distance cap applied from the user's existing setting, and it respects `minRenderDistance`. This is disabled by default and may reduce visual range while active; test it on your device before keeping it enabled.
